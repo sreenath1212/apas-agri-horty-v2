@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { registerUser } from '../../lib/api'; // Adjust path
+import { useUser } from '../../context/UserContext'; // Import useUser
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -13,6 +13,7 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { register } = useUser(); // Use the register function from context
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,13 +28,12 @@ export default function RegisterPage() {
     }
 
     try {
-      await registerUser(name, email, password);
+      await register(name, email, password); // Call context's register function
       setSuccess('Registration successful! You can now log in.');
       setName('');
       setEmail('');
       setPassword('');
       setConfirmPassword('');
-      // Optional: redirect to login after a short delay
       setTimeout(() => router.push('/login'), 2000);
     } catch (err: any) {
       setError(err.message || 'An unexpected error occurred during registration.');
@@ -44,18 +44,15 @@ export default function RegisterPage() {
   };
 
   return (
+    // ... (rest of your component remains the same) ...
     <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-3xl font-bold text-center text-green-700 mb-6">
-          Register for Apas Agri-Horty
-        </h1>
+        <h1 className="text-3xl font-bold text-center text-green-700 mb-6">Register for Apas Agri-Horty</h1>
         {error && <p className="text-red-500 text-center mb-4">{error}</p>}
         {success && <p className="text-green-600 text-center mb-4">{success}</p>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-              Full Name
-            </label>
+            <label htmlFor="name" className="block text-sm font-medium text-gray-700">Full Name</label>
             <input
               type="text"
               id="name"
@@ -66,9 +63,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              Email Address
-            </label>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email Address</label>
             <input
               type="email"
               id="email"
@@ -79,9 +74,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
             <input
               type="password"
               id="password"
@@ -92,9 +85,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-              Confirm Password
-            </label>
+            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm Password</label>
             <input
               type="password"
               id="confirmPassword"
@@ -113,10 +104,7 @@ export default function RegisterPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-gray-600">
-          Already have an account?{' '}
-          <a href="/login" className="font-medium text-green-600 hover:text-green-500">
-            Login here
-          </a>
+          Already have an account? <a href="/login" className="font-medium text-green-600 hover:text-green-500">Login here</a>
         </p>
       </div>
     </div>

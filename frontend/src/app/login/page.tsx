@@ -1,8 +1,8 @@
-'use client'; // This component uses client-side hooks like useState, useEffect, etc.
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { loginUser } from '../../lib/api'; // Adjust path
+import { useUser } from '../../context/UserContext'; // Import useUser
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { login } = useUser(); // Use the login function from context
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -17,10 +18,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await loginUser(email, password);
-      // Store token and user info (e.g., in localStorage or context)
-      localStorage.setItem('token', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      await login(email, password); // Call context's login function
       router.push('/'); // Redirect to home page after successful login
     } catch (err: any) {
       setError(err.message || 'An unexpected error occurred during login.');
@@ -31,17 +29,14 @@ export default function LoginPage() {
   };
 
   return (
+    // ... (rest of your component remains the same) ...
     <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-3xl font-bold text-center text-green-700 mb-6">
-          Login to Apas Agri-Horty
-        </h1>
+        <h1 className="text-3xl font-bold text-center text-green-700 mb-6">Login to Apas Agri-Horty</h1>
         {error && <p className="text-red-500 text-center mb-4">{error}</p>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              Email Address
-            </label>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email Address</label>
             <input
               type="email"
               id="email"
@@ -52,9 +47,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
             <input
               type="password"
               id="password"
@@ -73,10 +66,7 @@ export default function LoginPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-gray-600">
-          Don't have an account?{' '}
-          <a href="/register" className="font-medium text-green-600 hover:text-green-500">
-            Register here
-          </a>
+          Don't have an account? <a href="/register" className="font-medium text-green-600 hover:text-green-500">Register here</a>
         </p>
       </div>
     </div>

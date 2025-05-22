@@ -66,3 +66,52 @@ export async function loginUser(email: string, password: string) {
     throw error;
   }
 }
+
+// Helper to get auth header
+const getAuthHeaders = () => {
+  const token = localStorage.getItem('token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` }), // Add Authorization header if token exists
+  };
+};
+
+export async function fetchUserProfile() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/users/profile`, {
+      headers: getAuthHeaders(),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to fetch user profile');
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Failed to fetch user profile:", error);
+    throw error;
+  }
+}
+
+export async function updateUserProfile(profileData: { name?: string; address?: string; phone_number?: string }) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/users/profile`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(profileData),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to update user profile');
+    }
+
+    return data; // Should return the updated user object
+  } catch (error) {
+    console.error("Failed to update user profile:", error);
+    throw error;
+  }
+}
