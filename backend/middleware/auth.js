@@ -1,34 +1,53 @@
+require('dotenv').config({ path: __dirname + '/../.env' });
 const jwt = require('jsonwebtoken');
-const db = require('knex')(require('../knexfile').development); // Ensure db instance is accessible
+const db = require('knex')(require('../knexfile').development);
 const JWT_SECRET = process.env.JWT_SECRET;
 
+// Middleware to protect routes
 const protect = async (req, res, next) => {
-  let token;
+  const authHeader = req.headers.authorization;
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    try {
-      // Get token from header
-      token = req.headers.authorization.split(' ')[1];
-
-      // Verify token
-      const decoded = jwt.verify(token, JWT_SECRET);
-
-      // Attach user from database to the request (excluding password_hash)
-      req.user = await db('users').where({ id: decoded.userId }).select('id', 'name', 'email', 'address', 'phone_number', 'registration_date').first();
-
-      if (!req.user) {
-        return res.status(401).json({ message: 'Not authorized, user not found' });
-      }
-
-      next(); // Proceed to the next middleware or route handler
-    } catch (error) {
-      console.error('Auth middleware error:', error.message);
-      res.status(401).json({ message: 'Not authorized, token failed' });
-    }
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
 
-  if (!token) {
-    res.status(401).json({ message: 'Not authorized, no token' });
+  const token = authHeader.split(' ')[1];
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+
+    const user = await db('users')
+      .where({ id: decoded.userId })
+      .select(
+        'id',
+        'name',
+        'email',
+        'phone_number',
+        'registration_date',
+        'house_number',
+        'building_name',
+        'road_name',
+        'area',
+        'landmark',
+        'post_office',
+        'city',
+        'state',
+        'postal_code',
+        'country'
+      )
+      .first();
+
+    if (!user) {
+      return res.status(401).json({ message: 'Not authorized, user not found' });
+    }
+
+    req.user = user;
+    req.userId = user.id; // Optional: for convenience
+    next();
+
+  } catch (error) {
+    console.error('JWT verification error:', error.message);
+    return res.status(401).json({ message: 'Not authorized, token invalid or expired' });
   }
 };
 

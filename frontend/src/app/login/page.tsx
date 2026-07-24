@@ -1,74 +1,57 @@
+// frontend/src/app/login/page.tsx (relevant parts)
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '../../context/UserContext'; // Import useUser
+import Link from 'next/link';
 
-export default function LoginPage() {
+import { loginUser } from '../../lib/api';
+import { useUser } from '../../context/UserContext'; // Import useUser hook
+
+const LoginPage: React.FC = () => {
+  const router = useRouter();
+  const { login } = useUser(); // Get the login function from context
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const { login } = useUser(); // Use the login function from context
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
+    setError(null);
+    setSuccessMessage(null);
+
+    if (!email || !password) {
+      setError('Email and password are required.');
+      setLoading(false);
+      return;
+    }
+    if (!/\S+@\S+\.\S+/.test(email)) {
+      setError('Invalid email format.');
+      setLoading(false);
+      return;
+    }
 
     try {
-      await login(email, password); // Call context's login function
-      router.push('/'); // Redirect to home page after successful login
+      const data = await loginUser(email, password); // API call
+      login(data.token, data.user); // Use context's login function
+
+      setSuccessMessage('Logged in successfully! Redirecting to profile...');
+      setTimeout(() => {
+        router.push('/profile');
+      }, 1500);
     } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred during login.');
-      console.error(err);
+      setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    // ... (rest of your component remains the same) ...
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-3xl font-bold text-center text-green-700 mb-6">Login to Apas Agri-Horty</h1>
-        {error && <p className="text-red-500 text-center mb-4">{error}</p>}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email Address</label>
-            <input
-              type="email"
-              id="email"
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
-            <input
-              type="password"
-              id="password"
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-300"
-            disabled={loading}
-          >
-            {loading ? 'Logging In...' : 'Login'}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-gray-600">
-          Don't have an account? <a href="/register" className="font-medium text-green-600 hover:text-green-500">Register here</a>
-        </p>
-      </div>
-    </div>
-  );
-}
+  // ... rest of your LoginPage JSX
+  return ( /* ... */ );
+};
+
+export default LoginPage;
